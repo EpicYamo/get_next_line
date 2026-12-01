@@ -5,8 +5,8 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: aaycan <aaycan@student.42kocaeli.com.tr    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/01/08 00:33:25 by aaycan            #+#    #+#             */
-/*   Updated: 2025/09/01 18:23:17 by aaycan           ###   ########.fr       */
+/*   Created: 2026/12/01 21:48:58 by aaycan            #+#    #+#             */
+/*   Updated: 2026/12/01 21:49:28 by aaycan           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,11 +19,11 @@
 #  define BUFFER_SIZE 42
 # endif
 
-char	*get_next_line(int fd);
-size_t	ft_strlen(char *s);
-char	*ft_strchr(const char *s, int c);
-int		ft_count_to_end_of_line(char *left_c);
-char	*ft_check_newline_existence(char *left_c);
-char	*ft_strjoin_modified(char *left_c, char *tmp);
+char			*get_next_line(int fd);
+const char		*get_newline_pos(char *str);
+char			*ft_strjoin_free(char *str, char *other_str);
+size_t			ft_strlen(char *str);
+const char		*ft_strchr(const char *str, int c);
+size_t			get_line_size(char *str);
 
 #endif

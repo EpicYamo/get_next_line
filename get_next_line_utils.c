@@ -5,88 +5,88 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: aaycan <aaycan@student.42kocaeli.com.tr    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/01/06 04:14:09 by aaycan            #+#    #+#             */
-/*   Updated: 2025/01/06 04:14:09 by aaycan           ###   ########.fr       */
+/*   Created: 2026/12/01 19:11:54 by aaycan            #+#    #+#             */
+/*   Updated: 2026/12/01 21:31:31 by aaycan           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
 
-size_t	ft_strlen(char *s)
+const char	*get_newline_pos(char *str)
+{
+	int	i;
+
+	if (!str)
+		return (NULL);
+	i = 0;
+	while (str[i])
+	{
+		if (str[i] == '\n')
+			return (&str[i]);
+		i++;
+	}
+	return (NULL);
+}
+
+char	*ft_strjoin_free(char *str, char *other_str)
+{
+	char	*new_str;
+	int		i;
+	int		j;
+
+	new_str = malloc(ft_strlen(str) + ft_strlen(other_str) + 1);
+	if (!new_str)
+	{
+		free(str);
+		return (NULL);
+	}
+	i = 0;
+	while (str[i] != '\0')
+		new_str[i] = str[i++];
+	j = 0;
+	while (other_str[j] != '\0')
+		new_str[i++] = other_str[j++];
+	new_str[ft_strlen(str) + ft_strlen(other_str)] = '\0';
+	free(str);
+	return (new_str);
+}
+
+size_t	ft_strlen(char *str)
 {
 	size_t	i;
 
-	i = 0;
-	if (!s)
+	if (!str)
 		return (0);
-	while (s[i])
+	i = 0;
+	while (str[i])
 		i++;
 	return (i);
 }
 
-char	*ft_strchr(const char *s, int c)
+const char	*ft_strchr(const char *str, int c)
 {
 	int				i;
 	unsigned char	tmp;
 
-	i = 0;
 	tmp = (unsigned char)c;
-	while (s[i])
+	i = 0;
+	while (str[i])
 	{
-		if (s[i] == tmp)
-			return ((char *)&s[i]);
+		if (str[i] == tmp)
+			return ((char *)&str[i]);
 		i++;
 	}
 	return (NULL);
 }
 
-int	ft_count_to_end_of_line(char *left_c)
+size_t	get_line_size(char *str)
 {
-	int	i;
+	size_t	i;
 
-	i = 0;
-	if (!left_c)
+	if (!str)
 		return (0);
-	while (left_c[i] != '\n' && left_c[i] != '\0')
+	i = 0;
+	while ((str[i] != '\n') && (str[i] != '\0'))
 		i++;
 	return (i);
-}
-
-char	*ft_check_newline_existence(char *left_c)
-{
-	int	i;
-
-	i = 0;
-	if (!left_c)
-		return (NULL);
-	while (left_c[i])
-	{
-		if (left_c[i] == '\n')
-			return (left_c + i);
-		i++;
-	}
-	return (NULL);
-}
-
-char	*ft_strjoin_modified(char *left_c, char *tmp)
-{
-	int		i;
-	int		j;
-	char	*joined_str;
-
-	joined_str = malloc(ft_strlen(left_c) + ft_strlen(tmp) + 1);
-	if (!joined_str)
-	{
-		free(left_c);
-		return (NULL);
-	}
-	i = -1;
-	while (left_c[++i] != '\0')
-		joined_str[i] = left_c[i];
-	j = 0;
-	while (tmp[j] != '\0')
-		joined_str[i++] = tmp[j++];
-	joined_str[ft_strlen(left_c) + ft_strlen(tmp)] = '\0';
-	free(left_c);
-	return (joined_str);
 }

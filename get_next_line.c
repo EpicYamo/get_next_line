@@ -5,132 +5,143 @@
 /*                                                    +:+ +:+         +:+     */
 /*   By: aaycan <aaycan@student.42kocaeli.com.tr    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2025/01/06 04:24:51 by aaycan            #+#    #+#             */
-/*   Updated: 2025/01/06 04:24:51 by aaycan           ###   ########.fr       */
+/*   Created: 2026/12/01 19:12:09 by aaycan            #+#    #+#             */
+/*   Updated: 2026/12/01 21:40:55 by aaycan           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "get_next_line.h"
 #include <unistd.h>
 
-static char	*ft_set_left_characters(int fd, char *left_c);
-static char	*ft_create_output_line(char *left_c);
-static char	*ft_update_left_characters(char *left_c);
-static char	*ft_validate_variables_and_join(char *left_c, char *tmp);
+static void	read_to_buffer(char **buffer, int fd);
+static int	append_buffer(char **buffer, char *tmp, int read_count);
+static void	extract_line(char **line, char **buffer);
+static void	update_buffer(char **buffer);
 
 char	*get_next_line(int fd)
 {
-	char		*output_line;
-	static char	*left_c;
+	static char	*buffer = NULL;
+	char		*line;
 
-	if (fd < 0 || BUFFER_SIZE <= 0)
+	if ((BUFFER_SIZE <= 0) || (fd < 0))
 	{
-		free(left_c);
+		free(buffer);
+		buffer = NULL;
 		return (NULL);
 	}
-	left_c = ft_set_left_characters(fd, left_c);
-	if (!left_c)
+	read_to_buffer(&buffer, fd);
+	if (!buffer)
 		return (NULL);
-	output_line = ft_create_output_line(left_c);
-	left_c = ft_update_left_characters(left_c);
-	return (output_line);
+	line = NULL;
+	extract_line(&line, &buffer);
+	update_buffer(&buffer);
+	return (line);
 }
 
-static char	*ft_set_left_characters(int fd, char *left_c)
+static void	read_to_buffer(char **buffer, int fd)
 {
-	int		read_bytes;
 	char	*tmp;
+	int		read_count;
 
 	tmp = malloc(BUFFER_SIZE + 1);
 	if (!tmp)
 	{
-		free(left_c);
-		return (NULL);
+		free(*buffer);
+		*buffer = NULL;
+		return ;
 	}
-	read_bytes = 1337;
-	while (read_bytes != 0 && !ft_check_newline_existence(left_c))
+	read_count = 42;
+	while ((read_count != 0) && (!get_newline_pos(*buffer)))
 	{
-		read_bytes = read(fd, tmp, BUFFER_SIZE);
-		if (read_bytes == -1)
+		read_count = read(fd, tmp, BUFFER_SIZE);
+		if (read_count == -1)
 		{
-			free(left_c);
 			free(tmp);
-			return (NULL);
+			free(*buffer);
+			*buffer = NULL;
+			return ;
 		}
-		tmp[read_bytes] = '\0';
-		left_c = ft_validate_variables_and_join(left_c, tmp);
+		if (append_buffer(buffer, tmp, read_count) == 1)
+			return ;
 	}
 	free(tmp);
-	return (left_c);
 }
 
-static char	*ft_create_output_line(char *left_c)
+static int	append_buffer(char **buffer, char *tmp, int read_count)
 {
-	char	*line;
-	int		i;
+	tmp[read_count] = '\0';
+	if (!(*buffer))
+	{
+		*buffer = malloc(1);
+		if (!(*buffer))
+		{
+			free(tmp);
+			return (1);
+		}
+		(*buffer)[0] = '\0';
+	}
+	*buffer = ft_strjoin_free(*buffer, tmp);
+	if (!(*buffer))
+	{
+		free(tmp);
+		return (1);
+	}
+	return (0);
+}
+
+static void	extract_line(char **line, char **buffer)
+{
+	size_t	i;
 
 	i = 0;
-	if (!left_c[i])
-		return (NULL);
-	if (ft_strchr(left_c, '\n'))
-		line = malloc(ft_count_to_end_of_line(left_c) + 2);
+	if (!(*buffer)[i])
+		return ;
+	if (ft_strchr((*buffer), '\n'))
+		*line = malloc(get_line_size(*buffer) + 2);
 	else
-		line = malloc(ft_count_to_end_of_line(left_c) + 1);
-	if (!line)
+		*line = malloc(get_line_size(*buffer) + 1);
+	if (!(*line))
 	{
-		free(left_c);
-		return (NULL);
+		free(*buffer);
+		*buffer = NULL;
+		return ;
 	}
 	i = -1;
-	while (left_c[++i] != '\n' && left_c[i] != '\0')
-		line[i] = left_c[i];
-	if (left_c[i] == '\n')
+	while (((*buffer)[++i] != '\n') && ((*buffer)[i] != '\0'))
+		(*line)[i] = (*buffer)[i];
+	if ((*buffer)[i] == '\n')
 	{
-		line[i] = left_c[i];
+		(*line)[i] = (*buffer)[i];
 		i++;
 	}
-	line[i] = '\0';
-	return (line);
+	(*line)[i] = '\0';
 }
 
-static char	*ft_update_left_characters(char *left_c)
+static void	update_buffer(char **buffer)
 {
-	char	*updated_left_c;
+	char	*updated_buffer;
 	int		i;
 	int		j;
 
-	i = ft_count_to_end_of_line(left_c);
-	if (!left_c[i] && left_c)
+	i = get_line_size(*buffer);
+	if (!(*buffer) || !(*buffer)[i])
 	{
-		free(left_c);
-		return (NULL);
+		free(*buffer);
+		*buffer = NULL;
+		return ;
 	}
-	updated_left_c = malloc(ft_strlen(left_c) - i + 1);
-	if (!updated_left_c)
+	updated_buffer = malloc(ft_strlen(*buffer) - i + 1);
+	if (!updated_buffer)
 	{
-		free(left_c);
-		return (NULL);
+		free(*buffer);
+		*buffer = NULL;
+		return ;
 	}
 	i++;
 	j = 0;
-	while (left_c[i])
-		updated_left_c[j++] = left_c[i++];
-	updated_left_c[j] = '\0';
-	free(left_c);
-	return (updated_left_c);
-}
-
-static char	*ft_validate_variables_and_join(char *left_c, char *tmp)
-{
-	char	*joined_str;
-
-	if (!left_c)
-	{
-		left_c = malloc(1);
-		left_c[0] = '\0';
-	}
-	if (!left_c || !tmp)
-		return (NULL);
-	joined_str = ft_strjoin_modified(left_c, tmp);
-	return (joined_str);
+	while ((*buffer)[i])
+		updated_buffer[j++] = (*buffer)[i++];
+	updated_buffer[j] = '\0';
+	free(*buffer);
+	*buffer = updated_buffer;
 }
