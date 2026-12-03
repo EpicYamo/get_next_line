@@ -15,8 +15,7 @@
 
 static void	read_to_buffer(char **buffer, int fd);
 static int	append_buffer(char **buffer, char *tmp, int read_count);
-static void	extract_line(char **line, char **buffer);
-static void	update_buffer(char **buffer);
+static void	split_stash(char **line, char **buffer);
 
 char	*get_next_line(int fd)
 {
@@ -30,11 +29,14 @@ char	*get_next_line(int fd)
 		return (NULL);
 	}
 	read_to_buffer(&buffer, fd);
-	if (!buffer)
+	if ((!buffer) || (!(*buffer)))
+	{
+		free(buffer);
+		buffer = NULL;
 		return (NULL);
+	}
 	line = NULL;
-	extract_line(&line, &buffer);
-	update_buffer(&buffer);
+	split_stash(&line, &buffer);
 	return (line);
 }
 
@@ -50,8 +52,7 @@ static void	read_to_buffer(char **buffer, int fd)
 		*buffer = NULL;
 		return ;
 	}
-	read_count = 42;
-	while ((read_count != 0) && (!get_newline_pos(*buffer)))
+	while (!ft_strchr(*buffer, '\n'))
 	{
 		read_count = read(fd, tmp, BUFFER_SIZE);
 		if (read_count == -1)
@@ -61,8 +62,8 @@ static void	read_to_buffer(char **buffer, int fd)
 			*buffer = NULL;
 			return ;
 		}
-		if (append_buffer(buffer, tmp, read_count) == 1)
-			return ;
+		if ((append_buffer(buffer, tmp, read_count) == 1) || !read_count)
+			break ;
 	}
 	free(tmp);
 }
@@ -74,74 +75,38 @@ static int	append_buffer(char **buffer, char *tmp, int read_count)
 	{
 		*buffer = malloc(1);
 		if (!(*buffer))
-		{
-			free(tmp);
 			return (1);
-		}
 		(*buffer)[0] = '\0';
 	}
 	*buffer = ft_strjoin_free(*buffer, tmp);
 	if (!(*buffer))
-	{
-		free(tmp);
 		return (1);
-	}
 	return (0);
 }
 
-static void	extract_line(char **line, char **buffer)
+static void	split_stash(char **line, char **buffer)
 {
-	size_t	i;
+	const char	*nl;
+	char		*new;
+	size_t		cut;
+	size_t		i;
 
-	i = 0;
-	if (!(*buffer)[i])
-		return ;
-	if (ft_strchr((*buffer), '\n'))
-		*line = malloc(get_line_size(*buffer) + 2);
-	else
-		*line = malloc(get_line_size(*buffer) + 1);
-	if (!(*line))
+	nl = ft_strchr(*buffer, '\n');
+	cut = ft_strlen(*buffer);
+	if (nl)
+		cut = nl - (*buffer) + 1;
+	*line = malloc(cut + 1);
+	if (!*line)
 	{
 		free(*buffer);
 		*buffer = NULL;
 		return ;
 	}
 	i = -1;
-	while (((*buffer)[++i] != '\n') && ((*buffer)[i] != '\0'))
+	while (++i < cut)
 		(*line)[i] = (*buffer)[i];
-	if ((*buffer)[i] == '\n')
-	{
-		(*line)[i] = (*buffer)[i];
-		i++;
-	}
 	(*line)[i] = '\0';
-}
-
-static void	update_buffer(char **buffer)
-{
-	char	*updated_buffer;
-	int		i;
-	int		j;
-
-	i = get_line_size(*buffer);
-	if (!(*buffer) || !(*buffer)[i])
-	{
-		free(*buffer);
-		*buffer = NULL;
-		return ;
-	}
-	updated_buffer = malloc(ft_strlen(*buffer) - i + 1);
-	if (!updated_buffer)
-	{
-		free(*buffer);
-		*buffer = NULL;
-		return ;
-	}
-	i++;
-	j = 0;
-	while ((*buffer)[i])
-		updated_buffer[j++] = (*buffer)[i++];
-	updated_buffer[j] = '\0';
+	new = ft_strdup_from(*buffer, cut);
 	free(*buffer);
-	*buffer = updated_buffer;
+	*buffer = new;
 }

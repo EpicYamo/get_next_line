@@ -12,22 +12,6 @@
 
 #include "get_next_line_bonus.h"
 
-const char	*get_newline_pos(char *str)
-{
-	int	i;
-
-	if (!str)
-		return (NULL);
-	i = 0;
-	while (str[i])
-	{
-		if (str[i] == '\n')
-			return (&str[i]);
-		i++;
-	}
-	return (NULL);
-}
-
 char	*ft_strjoin_free(char *str, char *other_str)
 {
 	char	*new_str;
@@ -42,11 +26,14 @@ char	*ft_strjoin_free(char *str, char *other_str)
 	}
 	i = 0;
 	while (str[i] != '\0')
-		new_str[i] = str[i++];
+	{
+		new_str[i] = str[i];
+		i++;
+	}
 	j = 0;
 	while (other_str[j] != '\0')
 		new_str[i++] = other_str[j++];
-	new_str[ft_strlen(str) + ft_strlen(other_str)] = '\0';
+	new_str[i] = '\0';
 	free(str);
 	return (new_str);
 }
@@ -68,25 +55,30 @@ const char	*ft_strchr(const char *str, int c)
 	int				i;
 	unsigned char	tmp;
 
+	if (!str)
+		return (NULL);
 	tmp = (unsigned char)c;
 	i = 0;
-	while (str[i])
-	{
-		if (str[i] == tmp)
-			return ((char *)&str[i]);
+	while (str[i] && (str[i] != tmp))
 		i++;
-	}
+	if (str[i] == tmp)
+		return ((char *)&str[i]);
 	return (NULL);
 }
 
-size_t	get_line_size(char *str)
+char	*ft_strdup_from(char *str, size_t start)
 {
+	char	*dup;
 	size_t	i;
 
-	if (!str)
-		return (0);
-	i = 0;
-	while ((str[i] != '\n') && (str[i] != '\0'))
-		i++;
-	return (i);
+	if (!str[start])
+		return (NULL);
+	dup = malloc(ft_strlen(str + start) + 1);
+	if (!dup)
+		return (NULL);
+	i = -1;
+	while (str[start + ++i])
+		dup[i] = str[start + i];
+	dup[i] = '\0';
+	return (dup);
 }

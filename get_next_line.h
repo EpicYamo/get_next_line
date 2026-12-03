@@ -20,10 +20,9 @@
 # endif
 
 char			*get_next_line(int fd);
-const char		*get_newline_pos(char *str);
 char			*ft_strjoin_free(char *str, char *other_str);
 size_t			ft_strlen(char *str);
 const char		*ft_strchr(const char *str, int c);
-size_t			get_line_size(char *str);
+char			*ft_strdup_from(char *str, size_t start);
 
 #endif
