@@ -1,59 +1,48 @@
+*This project has been created as part of the 42 curriculum by aaycan.*
+
 # get_next_line
 
-Read a file descriptor one line at a time, with any buffer size and no
-assumptions about where the newline falls.
+## Description
 
-> Part of the **42 school curriculum**. Built by **Arda Aycan**.
-
-## Contract
+`get_next_line` is a function that returns one line at a time from a file
+descriptor.
 
 ```c
 char	*get_next_line(int fd);
 ```
 
-- Returns the next line **including** the trailing `\n`.
-- Returns the last line even if it has no `\n`.
-- Returns `NULL` at end of file, on a read error, or for an invalid descriptor.
-- Calling it repeatedly on the same descriptor continues where the previous
+- Repeated calls read the descriptor line by line, continuing where the previous
   call stopped.
+- The returned line **includes** the terminating `\n`, except when the end of the
+  file is reached and the file does not end with a `\n`.
+- It returns `NULL` when there is nothing left to read or when an error occurs.
+- It works both on regular files and on the standard input (fd `0`).
 
-The buffer size is a compile-time constant:
+The main educational goal of the project is to discover **static variables**: the
+stash that keeps the leftover bytes between two calls must survive each call.
+
+The implementation uses only the external functions `read`, `malloc` and `free`.
+`lseek()` is forbidden, `libft` is forbidden, and no global variable is used.
+
+## Instructions
+
+There is no `Makefile`: the subject asks for the sources to be compiled directly
+with `cc`. The buffer size is given at compile time with `-D BUFFER_SIZE=n`.
 
 ```bash
-cc -D BUFFER_SIZE=42 main.c get_next_line.c get_next_line_utils.c
+cc -Wall -Wextra -Werror -D BUFFER_SIZE=42 get_next_line.c get_next_line_utils.c <your_main>.c
 ```
 
-It defaults to 42 and works with any value of 1 or more.
+`BUFFER_SIZE` is optional: it defaults to 42 in `get_next_line.h`. The program must
+work for any value (for example `1`, `9999`, `10000000`).
 
-## Bonus: several descriptors at once
-
-`get_next_line_bonus.c` keeps one stash per descriptor:
-
-```c
-static char	*left_c[4096];
-```
-
-So two files (or a file and stdin) can be read alternately without their
-remaining data getting mixed up.
-
-## How it works
-
-1. Read `BUFFER_SIZE` bytes and append them to the stash for this descriptor
-   until the stash contains a `\n` or the read returns 0.
-2. Cut the stash at the newline: the part up to and including it is the line to
-   return.
-3. Keep the rest as the new stash, so the next call starts after the newline.
-4. If the read fails or returns 0 with an empty stash, free and return `NULL`.
-
-The stash is a single `char *` per descriptor (an array of them in the bonus),
-which keeps the code short and avoids a second structure to manage.
-
-## Use it
+Minimal usage:
 
 ```c
 #include "get_next_line.h"
 #include <fcntl.h>
 #include <stdio.h>
+#include <unistd.h>
 
 int main(void)
 {
@@ -70,23 +59,72 @@ int main(void)
 }
 ```
 
-## Files
+The caller owns the returned line and must `free()` it.
+
+Files (mandatory, all at the root of the repository):
 
 | File | Contents |
 | --- | --- |
-| `get_next_line.c` | the reading loop and line splitting |
-| `get_next_line_utils.c` | `ft_strlen`, `ft_strchr`, join and stash helpers |
-| `get_next_line.h` | the prototype and `BUFFER_SIZE` |
-| `*_bonus.c` / `*_bonus.h` | the same, with one stash per descriptor |
+| `get_next_line.c` | `get_next_line`, `read_to_buffer`, `append_buffer`, `split_stash` |
+| `get_next_line_utils.c` | `ft_strjoin_free`, `ft_strlen`, `ft_strchr`, `ft_strdup_from` |
+| `get_next_line.h` | the prototype and the `BUFFER_SIZE` default |
 
-## Notes
+## Algorithm
 
-- The returned line is allocated: the caller owns it and must `free()` it.
-- There is no `Makefile`: the subject expects the files to be compiled with the
-  project that uses them, and this repository keeps that form.
-- The bonus array covers descriptors 0–4095; anything above that is treated as
-  invalid.
+The program keeps, in a single `static char *` (the *stash*), all the bytes that
+have been read but not yet returned. Each call does three things:
 
-## Author
+1. **Fill** — `read_to_buffer` reads `BUFFER_SIZE` bytes into a temporary buffer
+   and appends them to the stash (`append_buffer` + `ft_strjoin_free`) until the
+   stash contains a `\n` or `read()` returns 0.
+2. **Split** — `split_stash` locates the first `\n` (`ft_strchr`) and copies
+   everything up to and including it into a freshly allocated line.
+3. **Keep the rest** — the bytes after that `\n` are duplicated into a new stash
+   (`ft_strdup_from`) and the old stash is freed, so the next call starts exactly
+   after the returned line.
 
-**Arda Aycan** ([@EpicYamo](https://github.com/EpicYamo)).
+On a read error, or at end of file with an empty stash, the stash is freed and
+`NULL` is returned.
+
+**Why this design:**
+
+- A single `static char *` is the only state needed, which satisfies the bonus
+  constraint "using only one static variable" for free.
+- The function reads *as little as possible*: it stops as soon as a newline has
+  been read, and never loads the whole file before processing it.
+- The work per call is proportional to the length of the returned line (plus the
+  buffer), not to the size of the file.
+- The stash carries the leftover bytes across calls, so no data is lost between
+  two consecutive `get_next_line()` calls, whatever `BUFFER_SIZE` is.
+
+## Bonus
+
+The bonus manages several file descriptors at the same time without mixing up
+their state. It stores one stash per descriptor:
+
+```c
+static char	*buffer[4096];
+```
+
+This lets the caller read from `fd 3`, then `fd 4`, then `fd 5`, then `fd 3`
+again, and so on, keeping the reading state of each descriptor independent.
+
+Bonus files (turned in in addition to the mandatory part):
+
+- `get_next_line_bonus.c`
+- `get_next_line_bonus.h`
+- `get_next_line_utils_bonus.c`
+
+The stash array is sized 4096 as a practical assumption: the Linux kernel's
+default soft limit (`RLIMIT_NOFILE`, shown by `ulimit -n`) is 1024, but it can
+be raised, so this is a chosen bound rather than a hard OS limit. Descriptors
+above `4095` are treated as invalid.
+
+## Resources
+
+- `man 2 read`, `man 3 malloc`, `man 3 free`
+- [cppreference — storage duration](https://en.cppreference.com/w/c/language/storage_duration)
+- [The GNU C Manual](https://www.gnu.org/software/c/manual/)
+- [File descriptor — Wikipedia](https://en.wikipedia.org/wiki/File_descriptor)
+
+AI usage: AI was used during development to explain C concepts (static variables, pointer arithmetic, undefined behavior) and to suggest structural refactorings.
